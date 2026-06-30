@@ -1,10 +1,11 @@
 ﻿<#
 .SYNOPSIS
-    img2txt2mp4 uygulamasini baslatir (CUDA 11.8 ile).
+    img2txt2mp4 uygulamasini baslatir (CUDA 13.1 ile, PyTorch cu121).
 .DESCRIPTION
-    - CUDA ortam degiskenlerini kontrol eder.
-    - PATH'ten diger CUDA surumlerini gecici olarak temizler, sadece 11.8'i kullanir.
-    - Sanal ortamda torch'u CUDA 11.8 ile yeniden kurar.
+    - CUDA_PATH ve CUDA_HOME'u 13.1 olarak ayarlar.
+    - PATH'ten diger CUDA surumlerini temizler, sadece 13.1'i kullanir.
+    - Sanal ortamda torch kontrol eder, CUDA destekli degilse uyarir.
+    - Diger bagimliliklari kurar (eksikse).
     - GPU kontrolu yapar.
     - main.py'yi calistirir.
 .NOTES
@@ -24,12 +25,12 @@ if (Test-Path env:CUDA_VISIBLE_DEVICES) {
     Write-Host "CUDA_VISIBLE_DEVICES = 0,1 olarak ayarlandi." -ForegroundColor Yellow
 }
 
-# CUDA_PATH ve CUDA_HOME'u 11.8 olarak sabitle (sistemdeki değişkeni değiştirmeden)
-$env:CUDA_PATH = "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v11.8"
+# CUDA_PATH ve CUDA_HOME'u 11.8 olarak sabitle
+$env:CUDA_PATH = "C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v13.1"
 $env:CUDA_HOME = $env:CUDA_PATH
 Write-Host "CUDA_PATH = $env:CUDA_PATH olarak ayarlandi (gecici)." -ForegroundColor Cyan
 
-# PATH'i duzenle: Sadece 11.8'in bin dizinini ekle, diger CUDA yollarini gecici olarak cikar
+# PATH'i duzenle: Sadece 11.8'in bin dizinini ekle
 $cudaBin = Join-Path $env:CUDA_PATH "bin"
 $newPath = @()
 foreach ($p in $env:Path -split ';') {
@@ -58,8 +59,8 @@ if (Test-Path env:CUDA_LAUNCH_BLOCKING) {
 
 # Sistem CUDA surumu (nvidia-smi'den)
 $cudaVersion = (nvidia-smi --query-gpu=driver_version --format=csv,noheader -i 0) -replace '\.', '.'
-Write-Host "Sistem CUDA surumu: $cudaVersion" -ForegroundColor Cyan
-Write-Host "Kullanilacak CUDA Toolkit: v11.8" -ForegroundColor Yellow
+Write-Host "Sistem CUDA driver surumu: $cudaVersion" -ForegroundColor Cyan
+Write-Host "Kullanilacak CUDA Toolkit: v13.1 (PyTorch cu121)" -ForegroundColor Yellow
 
 # Sanal ortam kontrolu
 if (-not (Test-Path ".\venv")) {
@@ -82,22 +83,28 @@ if ($torchCuda -eq "True") {
     Write-Host "✅ Sanal ortamda CUDA torch mevcut ve calisiyor." -ForegroundColor Green
 } else {
     Write-Host "`n⚠️ Sanal ortamda CUDA torch bulunamadi veya calismiyor." -ForegroundColor Yellow
-    Write-Host "Mevcut torch CPU surumu kaldiriliyor ve CUDA 11.8 surumu kuruluyor..." -ForegroundColor Cyan
-    
-    # CPU torch'u kaldir
-    pip uninstall -y torch torchvision torchaudio 2>$null
-    
-    # CUDA torch'u kur (cu118)
-    pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118 --force-reinstall --no-deps
-    
-    # Tekrar kontrol
-    $torchCuda2 = python -c "import torch; print(torch.cuda.is_available())" 2>$null
-    if ($torchCuda2 -eq "True") {
-        Write-Host "✅ CUDA torch kurulumu basarili." -ForegroundColor Green
+    Write-Host "Mevcut torch surumu: $torchVersion" -ForegroundColor Cyan
+    Write-Host "Eger torch CPU surumu ise (ornegin 2.12.1+cpu), CUDA surumu kurmaniz gerekir." -ForegroundColor Yellow
+    Write-Host "Bunun icin su komutlari manuel calistirin:" -ForegroundColor Cyan
+    Write-Host "  pip uninstall torch torchvision torchaudio" -ForegroundColor White
+    Write-Host "  pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121" -ForegroundColor White
+    Write-Host "`nVeya script'i otomatik yapilandirmak icin 'y' yazin:" -ForegroundColor Yellow
+    $response = Read-Host "Otomatik kurulum yapilsin mi? (y/n)"
+    if ($response -eq "y") {
+        Write-Host "Mevcut torch kaldiriliyor ve CUDA 13.1 (cu121) surumu kuruluyor..." -ForegroundColor Cyan
+        pip uninstall -y torch torchvision torchaudio 2>$null
+        pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121 --force-reinstall --no-cache-dir
+        $torchCuda2 = python -c "import torch; print(torch.cuda.is_available())" 2>$null
+        if ($torchCuda2 -eq "True") {
+            Write-Host "✅ CUDA torch kurulumu basarili." -ForegroundColor Green
+        } else {
+            Write-Host "❌ CUDA torch kurulumu basarisiz!" -ForegroundColor Red
+            Write-Host "Lutfen CUDA 13.1 Toolkit'in dogru kuruldugunu kontrol edin." -ForegroundColor Yellow
+            Read-Host "Cikmak icin Enter..."
+            exit 1
+        }
     } else {
-        Write-Host "❌ CUDA torch kurulumu basarisiz!" -ForegroundColor Red
-        Write-Host "Lutfen CUDA 11.8 Toolkit'in dogru kuruldugunu kontrol edin." -ForegroundColor Yellow
-        Write-Host "Mevcut CUDA_PATH: $env:CUDA_PATH" -ForegroundColor Cyan
+        Write-Host "Manuel kurulum yapilacak. Script sonlandiriliyor." -ForegroundColor Yellow
         Read-Host "Cikmak icin Enter..."
         exit 1
     }
@@ -107,7 +114,7 @@ if ($torchCuda -eq "True") {
 Write-Host "`n=== Diger Bagimliliklar Kontrol Ediliyor ===" -ForegroundColor Cyan
 pip install -r requirements.txt
 
-# GPU testi
+# GPU testi (detayli)
 Write-Host "`n=== GPU Kontrolu ===" -ForegroundColor Cyan
 $testScript = @"
 import torch
