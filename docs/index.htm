@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>img2txt2mp4 · Çift GPU ile AI Video Üretimi</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    body {
+      background: #0b0e14;
+      color: #e0e6f0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    a {
+      color: #7eb8ff;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    .badge {
+      display: inline-block;
+      background: #1f2a3a;
+      padding: 0.2rem 0.8rem;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      color: #b0caf0;
+      margin-right: 0.5rem;
+    }
+    header {
+      text-align: center;
+      padding: 2rem 0 1rem;
+      border-bottom: 1px solid #1e2a3a;
+    }
+    h1 {
+      font-size: 2.8rem;
+      font-weight: 700;
+      background: linear-gradient(135deg, #7eb8ff, #b388ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.02em;
+    }
+    .subtitle {
+      font-size: 1.2rem;
+      color: #8899bb;
+      margin-top: 0.2rem;
+    }
+    .meta {
+      margin-top: 1rem;
+      font-size: 0.9rem;
+      color: #6688aa;
+    }
+    .meta span {
+      margin: 0 0.5rem;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.8rem;
+      margin: 1.5rem 0;
+    }
+    .btn {
+      display: inline-block;
+      padding: 0.7rem 1.6rem;
+      border-radius: 30px;
+      font-weight: 600;
+      background: #1f2a3a;
+      border: 1px solid #2a3a50;
+      color: #d0ddf0;
+      transition: all 0.2s;
+    }
+    .btn-primary {
+      background: #2b6cf0;
+      border-color: #2b6cf0;
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #1f5bd0;
+      border-color: #1f5bd0;
+      text-decoration: none;
+    }
+    .btn-secondary {
+      background: transparent;
+      border-color: #4a6080;
+    }
+    .btn-secondary:hover {
+      background: #1a2535;
+      text-decoration: none;
+    }
+    section {
+      margin: 2.5rem 0;
+    }
+    h2 {
+      font-size: 1.8rem;
+      margin-bottom: 1.2rem;
+      color: #d0ddf0;
+      border-left: 4px solid #2b6cf0;
+      padding-left: 1rem;
+    }
+    h3 {
+      font-size: 1.2rem;
+      margin: 1.5rem 0 0.5rem;
+      color: #b0caf0;
+    }
+    ul, ol {
+      padding-left: 1.8rem;
+      margin: 0.5rem 0;
+    }
+    li {
+      margin: 0.4rem 0;
+    }
+    code {
+      background: #1a2535;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      color: #c8d8f0;
+    }
+    pre {
+      background: #111a24;
+      padding: 1rem;
+      border-radius: 12px;
+      overflow-x: auto;
+      border: 1px solid #1e2a3a;
+      font-size: 0.9rem;
+      margin: 0.8rem 0;
+    }
+    pre code {
+      background: transparent;
+      padding: 0;
+      color: #d0ddf0;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    .card {
+      background: #131c28;
+      border-radius: 16px;
+      padding: 1.5rem;
+      border: 1px solid #1e2a3a;
+    }
+    .card h3 {
+      margin-top: 0;
+    }
+    .req-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    .req-table td, .req-table th {
+      padding: 0.6rem 0.8rem;
+      border-bottom: 1px solid #1e2a3a;
+    }
+    .req-table th {
+      text-align: left;
+      color: #8899bb;
+      font-weight: 400;
+    }
+    .download-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+    .download-links a {
+      background: #1a2535;
+      padding: 0.4rem 1rem;
+      border-radius: 20px;
+      border: 1px solid #2a3a50;
+      font-size: 0.9rem;
+    }
+    .download-links a:hover {
+      background: #25354a;
+      text-decoration: none;
+    }
+    footer {
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid #1e2a3a;
+      text-align: center;
+      font-size: 0.9rem;
+      color: #6688aa;
+    }
+    .badge-gpu {
+      background: #1a3a3a;
+      color: #7fc8c8;
+    }
+    @media (max-width: 700px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      h1 { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🎬 img2txt2mp4</h1>
+      <div class="subtitle">Çift GPU ile AI Video Üretim Sistemi</div>
+      <div class="meta">
+        <span>📅 Temmuz 2026</span>
+        <span>•</span>
+        <span>🐍 Python 3.10+</span>
+        <span>•</span>
+        <span>🖥️ Windows 11</span>
+        <span>•</span>
+        <span><span class="badge">2× GPU</span> <span class="badge">TUI</span></span>
+      </div>
+      <div class="btn-group">
+        <a href="https://github.com/metatronslove/img2txt2mp4-co-ai-ui4win11-july2026" class="btn btn-primary">🔗 GitHub Repo</a>
+        <a href="https://github.com/metatronslove/img2txt2mp4-co-ai-ui4win11-july2026/archive/refs/heads/main.zip" class="btn btn-secondary">⬇️ ZIP İndir</a>
+      </div>
+    </header>
+
+    <!-- Özet -->
+    <section>
+      <h2>📖 Mukaddime</h2>
+      <p>
+        <strong>img2txt2mp4</strong>, iki adet NVIDIA GPU’yu (8 GB VRAM veya üzeri) aynı anda kullanarak
+        <strong>görsellerden metin betimlemesi</strong> çıkaran, bu betimlemeleri <strong>Ollama</strong> ile senaryo parçalarına bölen,
+        her bir parçayı <strong>Text‑to‑Video</strong> modeliyle video segmentine dönüştüren ve tüm parçaları
+        <strong>tek bir video</strong> halinde birleştiren uçtan uca bir araçtır.
+      </p>
+      <p>
+        Tüm süreç, <strong>terminal tabanlı kullanıcı arayüzü (TUI)</strong> üzerinden yönetilir; ilerleme çubuğu,
+        kaydırılabilir günlük, fare ile dosya seçimi ve canlı durum bilgisi sunar. Bu proje, görsel girdi
+        kabul etmeyen metin‑video modellerini, <strong>Image‑to‑Text</strong> ile besleyerek “neredeyse görselden
+        video” üretimi yapmanızı sağlar.
+      </p>
+      <div style="background:#0d1622; border-radius:12px; padding:0.8rem 1.2rem; margin:1rem 0; border-left:4px solid #2b6cf0;">
+        <strong>🎯 Amaç:</strong> Yaratıcı süreci hızlandırmak, tutarlı karakter ve sahne geçişleri üretmek,
+        <strong>latent aktarımı</strong> ile görsel devamlılığı sağlamak, tüm işlemleri tek bir pencereden izlemek.
+      </div>
+    </section>
+
+    <!-- Özellikler -->
+    <section>
+      <h2>✨ Öne Çıkan Özellikler</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>🧠 Çift GPU Desteği</h3>
+          <ul>
+            <li><strong>GPU 0:</strong> Text‑to‑Video (ali‑vilab 1.7B)</li>
+            <li><strong>GPU 1:</strong> Image‑to‑Text (BLIP‑base)</li>
+            <li>Otomatik CUDA tespiti, mevcut ortam değişkenleri korunur</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🖼️ Görsel Betimleme</h3>
+          <ul>
+            <li>Başlangıç sahnesi ve karakter görsellerini otomatik betimler</li>
+            <li>Betimlemeler ana prompt’a eklenir, video tutarlılığı artar</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>📝 Akıllı Senaryo Bölme</h3>
+          <ul>
+            <li>Ollama ile alt‑prompt listesi oluşturulur</li>
+            <li>Her segment süresi <code>num_frames / fps</code> ile belirlenir</li>
+            <li>JSON çıktısı, sınırsız segment</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🔗 Latent Aktarım</h3>
+          <ul>
+            <li>Her segmentin son latent’i bir sonrakine aktarılır</li>
+            <li>Görsel süreklilik, yumuşak geçişler</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🎚️ Esnek Çıktı Ayarları</h3>
+          <ul>
+            <li><strong>240p / 480p</strong> çözünürlük</li>
+            <li><strong>9:16 (dikey)</strong> veya <strong>16:9 (yatay)</strong></li>
+            <li>Segment başına <strong>kare sayısı</strong> ve <strong>FPS</strong> özelleştirilebilir</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>🖥️ TUI Arayüz</h3>
+          <ul>
+            <li>Urwid ile zengin terminal arayüzü</li>
+            <li>Fare ile dosya seçimi, scrollable log</li>
+            <li>İlerleme çubuğu, canlı durum satırı</li>
+            <li>Klavye kısayolları (<kbd>Q</kbd> çıkış)</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sistem Gereksinimleri -->
+    <section>
+      <h2>⚙️ Sistem Gereksinimleri</h2>
+      <table class="req-table">
+        <tr><th>Bileşen</th><th>Minimum</th><th>Önerilen</th></tr>
+        <tr><td>GPU</td><td>2 × 8 GB VRAM (CUDA 12.x)</td><td>2 × 16 GB VRAM</td></tr>
+        <tr><td>RAM</td><td>32 GB (64 GB Pagefile)</td><td>64 GB fiziksel</td></tr>
+        <tr><td>SSD Boş Alan</td><td>128 GB</td><td>256 GB</td></tr>
+        <tr><td>İşletim Sistemi</td><td>Windows 11 Pro 23H2+</td><td>Windows 11 Pro</td></tr>
+        <tr><td>CUDA Toolkit</td><td>12.1 / 12.4</td><td>12.4</td></tr>
+        <tr><td>FFmpeg</td><td>6.0+ (PATH’de)</td><td>7.0+</td></tr>
+      </table>
+      <div style="margin-top:0.8rem; background:#0d1622; border-radius:8px; padding:0.6rem 1rem;">
+        <span class="badge">ℹ️</span> <strong>Pagefile ayarı:</strong> Sistem → Gelişmiş → Performans → Sanal Bellek → Özel boyut: başlangıç 64 GB, maksimum 64 GB.
+      </div>
+    </section>
+
+    <!-- Kurulum (Sıfırdan) -->
+    <section>
+      <h2>🚀 Sıfır Kurulum (Yeni Windows)</h2>
+      <p>Aşağıdaki adımları <strong>Yönetici PowerShell</strong>’te sırayla uygulayın.</p>
+
+      <h3>1. Chocolatey ile Temel Bağımlılıklar</h3>
+      <pre><code>Set-ExecutionPolicy Bypass -Scope Process -Force
+[System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072
+iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))
+
+choco install git ffmpeg python ollama -y
+choco install cuda --version=12.4.0 -y</code></pre>
+
+      <h3>2. NVIDIA Sürücüsü (En Son Studio)</h3>
+      <p>Manuel: <a href="https://www.nvidia.com/Download/index.aspx">https://www.nvidia.com/Download/index.aspx</a></p>
+
+      <h3>3. Ollama Sunucusunu Başlat</h3>
+      <pre><code>ollama serve   # ayrı bir terminalde
+ollama pull llama3   # veya tercih ettiğiniz model</code></pre>
+
+      <h3>4. Projeyi Klonla</h3>
+      <pre><code>git clone https://github.com/metatronslove/img2txt2mp4-co-ai-ui4win11-july2026.git
+cd img2txt2mp4-co-ai-ui4win11-july2026</code></pre>
+
+      <h3>5. Sanal Ortam ve Bağımlılıklar</h3>
+      <pre><code>python -m venv venv
+.\venv\Scripts\Activate
+pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu121
+pip install -r requirements.txt</code></pre>
+
+      <h3>6. Model İndirme</h3>
+      <p>İlk çalıştırmada <code>main.py</code> eksik modelleri otomatik indirir. Alternatif:</p>
+      <pre><code>python download.py</code></pre>
+
+      <h3>7. Başlat</h3>
+      <pre><code>.\run.ps1</code></pre>
+    </section>
+
+    <!-- Kullanım -->
+    <section>
+      <h2>🖥️ TUI Kullanımı</h2>
+      <div class="grid-2">
+        <div>
+          <h3>Giriş Alanları</h3>
+          <ul>
+            <li><strong>Pozitif Prompt</strong> – zorunlu ana senaryo</li>
+            <li><strong>Negatif Prompt</strong> – istenmeyen unsurlar</li>
+            <li><strong>Başlangıç Görseli</strong> – otomatik betimlenir</li>
+            <li><strong>Karakter Görselleri</strong> – virgülle ayrılmış, otomatik betimlenir</li>
+            <li><strong>Çözünürlük &amp; Oran</strong> – 240p/480p, 9:16/16:9</li>
+            <li><strong>Kare Sayısı</strong> – segment başına (varsayılan 300)</li>
+            <li><strong>FPS</strong> – varsayılan 24</li>
+          </ul>
+        </div>
+        <div>
+          <h3>İlerleme &amp; Log</h3>
+          <ul>
+            <li>Sağ panelde <strong>scrollable log</strong></li>
+            <li>Alt kısımda <strong>progress bar</strong> ve <strong>durum satırı</strong></li>
+            <li><strong>📂 Seç</strong> butonları ile dosya seçimi (tkinter açılır)</li>
+            <li><kbd>Q</kbd> tuşu ile çıkış</li>
+          </ul>
+        </div>
+      </div>
+      <div style="background:#0d1622; border-radius:12px; padding:0.8rem 1.2rem; margin-top:0.8rem;">
+        <strong>📌 Not:</strong> Görsel betimlemeler otomatik olarak prompt’a eklenir; model görsel girdi almaz, sadece metinle çalışır.
+      </div>
+    </section>
+
+    <!-- İş Akışı -->
+    <section>
+      <h2>⏳ İş Akışı</h2>
+      <ol>
+        <li><strong>Görsel Betimleme (GPU 1)</strong> – BLIP‑base ile başlangıç ve karakter görselleri metne çevrilir.</li>
+        <li><strong>Ollama Bölme</strong> – ana prompt, süre bazlı alt‑prompt listesine dönüştürülür.</li>
+        <li><strong>Segment Üretimi (GPU 0)</strong> – her alt‑prompt için video segmenti üretilir, latent aktarımı ile süreklilik sağlanır.</li>
+        <li><strong>Birleştirme</strong> – FFmpeg ile tüm segmentler <code>output/final_video.mp4</code> olarak birleştirilir.</li>
+      </ol>
+      <p>Tüm aşamalar TUI’de log ve progress ile izlenir.</p>
+    </section>
+
+    <!-- İndirme Bağlantıları -->
+    <section>
+      <h2>📥 İndirme Bağlantıları</h2>
+      <div class="download-links">
+        <a href="https://github.com/metatronslove/img2txt2mp4-co-ai-ui4win11-july2026" target="_blank">📂 GitHub Repo</a>
+        <a href="https://github.com/metatronslove/img2txt2mp4-co-ai-ui4win11-july2026/archive/refs/heads/main.zip" target="_blank">⬇️ Proje ZIP</a>
+        <a href="https://developer.nvidia.com/cuda-12-4-0-download-archive" target="_blank">🔽 CUDA Toolkit 12.4</a>
+        <a href="https://ffmpeg.org/download.html" target="_blank">🎞️ FFmpeg</a>
+        <a href="https://www.python.org/downloads/" target="_blank">🐍 Python 3.10+</a>
+        <a href="https://ollama.com/download/windows" target="_blank">🦙 Ollama (Windows)</a>
+        <a href="https://git-scm.com/download/win" target="_blank">📦 Git for Windows</a>
+        <a href="https://chocolatey.org/install" target="_blank">🍫 Chocolatey Kurulumu</a>
+      </div>
+    </section>
+
+    <!-- Lisans ve İletişim -->
+    <section>
+      <h2>📜 Lisans &amp; İletişim</h2>
+      <p>Bu proje <strong>MIT Lisansı</strong> ile lisanslanmıştır. Ticari veya özel kullanımda herhangi bir kısıtlama yoktur.</p>
+      <p>
+        <strong>Geliştirici:</strong> <a href="https://github.com/metatronslove">@metatronslove</a><br>
+        <strong>Proje Adresi:</strong> <a href="https://github.com/metatronslove/img2txt2mp4-co-ai-ui4win11-july2026">https://github.com/metatronslove/img2txt2mp4-co-ai-ui4win11-july2026</a>
+      </p>
+      <p>⭐ <strong>Beğendiyseniz yıldız vermeyi unutmayın!</strong></p>
+    </section>
+
+    <footer>
+      &copy; 2026 metatronslove · img2txt2mp4 · Windows 11 · Çift GPU · TUI
+    </footer>
+  </div>
+</body>
+</html>
