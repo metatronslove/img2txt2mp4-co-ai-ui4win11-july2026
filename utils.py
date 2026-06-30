@@ -25,9 +25,10 @@ def save_frames_as_video(frames, output_path, fps=24):
 def concat_videos(segment_files, output_file):
     if not segment_files:
         raise ValueError("No segment files to concat")
+    segment_files_sorted = sorted(segment_files)
     list_path = os.path.join(OUTPUT_DIR, "filelist.txt")
     with open(list_path, "w") as f:
-        for seg in segment_files:
+        for seg in segment_files_sorted:
             f.write(f"file '{os.path.abspath(seg)}'\n")
     cmd = ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", list_path, "-c", "copy", output_file]
     subprocess.run(cmd, check=True, capture_output=True)

@@ -25,8 +25,7 @@ class VideoGenerator:
 
     def generate_segment(self, prompt, negative_prompt,
                          num_frames=DEFAULT_NUM_FRAMES, fps=DEFAULT_FPS,
-                         height=240, width=240,
-                         latents=None):
+                         height=240, width=240):
         if self.pipe is None:
             raise RuntimeError("Model yuklenmemis.")
         output = self.pipe(
@@ -35,8 +34,7 @@ class VideoGenerator:
             num_frames=num_frames,
             height=height,
             width=width,
-            latents=latents,
             return_dict=True,
             output_type="pil"
         )
-        return output.frames[0], output.latents
+        return output.frames[0]

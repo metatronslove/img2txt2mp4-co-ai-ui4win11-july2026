@@ -149,7 +149,7 @@ class VideoTUI:
                 self.add_log(f"❌ Hata: {e}")
                 self.set_status("Hata!")
             finally:
-                self.loop.set_alarm_in(0, lambda _,_: self.start_button.base_widget.set_label("▶ Başlat"))
+                self.loop.set_alarm_in(0, lambda loop, user_data: self.start_button.base_widget.set_label("▶ Başlat"))
         threading.Thread(target=worker, daemon=True).start()
 
     def run(self):

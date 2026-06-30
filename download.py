@@ -24,7 +24,7 @@ def download_model(repo_id, target_dir, desc):
                 local_dir=target_dir,
                 max_workers=1,
                 resume_download=True,
-                ignore_patterns=["*.safetensors", "*.bin"]  # Büyük dosyaları atla
+                ignore_patterns=["*.safetensors", "*.bin"]
             )
             print(f"\n[BAŞARILI] {desc} tamamlandi!")
             break

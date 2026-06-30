@@ -1,6 +1,7 @@
 import os
 import logging
 import torch
+import gc
 from config import SEGMENTS_DIR, OUTPUT_DIR, DEFAULT_NUM_FRAMES, DEFAULT_FPS
 from utils import save_frames_as_video, concat_videos, generate_segment_name
 from video_generator import VideoGenerator
@@ -16,6 +17,7 @@ class Orchestrator:
         self.progress_callback = progress_callback or (lambda c, t: None)
         self.video_gen = VideoGenerator()
         self.captioner = ImageCaptioner()
+        self.last_frame_caption = ""
 
     def run(self, positive_prompt, negative_prompt,
             start_image_path=None, char_image_paths=None,
@@ -24,7 +26,6 @@ class Orchestrator:
         self.log_callback("🚀 İş akışı başlatıldı.")
         self.status_callback("Görsel betimleme yapılıyor...")
 
-        # Görsel betimlemeleri prompta ekle (GPU 1'de çalışır)
         visual_context = ""
         if start_image_path:
             cap = self.captioner.generate_caption(start_image_path)
@@ -51,31 +52,51 @@ class Orchestrator:
             return
 
         segment_files = []
-        last_latents = None
         total = len(sub_prompts)
+
         for i, sub_prompt in enumerate(sub_prompts, start=0):
+            final_prompt = sub_prompt
+            if self.last_frame_caption:
+                final_prompt = f"Önceki sahnenin son görüntüsü: {self.last_frame_caption}. Bu sahne, o görüntünün hemen devamıdır. {sub_prompt}"
+                self.log_callback(f"🔗 Önceki segment son kare betimlemesi prompt'a eklendi.")
+
             self.status_callback(f"Segment {i+1}/{total} üretiliyor (GPU 0)...")
-            self.log_callback(f"🎬 Segment {i+1}: {sub_prompt[:50]}...")
+            self.log_callback(f"🎬 Segment {i+1}: {final_prompt[:80]}...")
+
             try:
-                frames, last_latents = self.video_gen.generate_segment(
-                    prompt=sub_prompt,
+                frames = self.video_gen.generate_segment(
+                    prompt=final_prompt,
                     negative_prompt=negative_prompt,
                     num_frames=num_frames,
                     fps=fps,
                     height=height,
-                    width=width,
-                    latents=last_latents
+                    width=width
                 )
                 seg_filename = generate_segment_name(i)
                 seg_path = os.path.join(SEGMENTS_DIR, seg_filename)
                 save_frames_as_video(frames, seg_path, fps)
                 segment_files.append(seg_path)
                 self.log_callback(f"✅ Segment {i+1} kaydedildi: {seg_filename}")
+
+                if i < total - 1 and frames:
+                    last_frame = frames[-1]
+                    caption = self.captioner.generate_caption(last_frame)
+                    if caption:
+                        self.last_frame_caption = caption
+                        self.log_callback(f"📷 Son kare betimlendi: {caption[:100]}...")
+                    else:
+                        self.last_frame_caption = ""
+
                 self.progress_callback(i+1, total)
                 torch.cuda.empty_cache()
+                gc.collect()
             except Exception as e:
                 self.log_callback(f"❌ Segment {i+1} üretilemedi: {e}")
                 self.status_callback("Hata!")
+                for f in segment_files:
+                    if os.path.exists(f):
+                        try: os.remove(f)
+                        except: pass
                 return
 
         if not segment_files:

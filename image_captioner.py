@@ -18,15 +18,21 @@ class ImageCaptioner:
         ).to(self.device)
         self.model.eval()
 
-    def generate_caption(self, image_path, max_length=50):
+    def generate_caption(self, image_input, max_length=60):
         try:
-            image = Image.open(image_path).convert("RGB")
+            if isinstance(image_input, str):
+                image = Image.open(image_input).convert("RGB")
+            elif isinstance(image_input, Image.Image):
+                image = image_input.convert("RGB")
+            else:
+                raise TypeError("image_input must be str (path) or PIL.Image")
             inputs = self.processor(image, return_tensors="pt").to(self.device)
             out = self.model.generate(
                 **inputs,
                 max_length=max_length,
-                num_beams=3,
-                temperature=0.7
+                num_beams=4,
+                temperature=0.7,
+                repetition_penalty=1.2
             )
             return self.processor.decode(out[0], skip_special_tokens=True)
         except Exception as e:
